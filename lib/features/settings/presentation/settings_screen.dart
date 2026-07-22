@@ -20,7 +20,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:ella_lyaabdoon/core/constants/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:external_app_launcher/external_app_launcher.dart';
+import 'package:external_app_launcher_plus/external_app_launcher_plus.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:ella_lyaabdoon/features/settings/presentation/widgets/suggest_zikr_dialog.dart';
@@ -283,7 +283,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onTap: () async {
                           _logEvent('open_quran_app_clicked');
                           await LaunchApp.openApp(
-                            androidPackageName: 'id.amrabdelhameeed.quranoffline',
+                            androidPackageName:
+                                'id.amrabdelhameeed.quranoffline',
                             openStore: true,
                           );
                         },
