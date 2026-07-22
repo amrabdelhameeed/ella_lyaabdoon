@@ -1,5 +1,15 @@
 # Ella Lyaabdoon (إلا ليعبدون)
 
+## 📲 Download Now
+
+<a href="https://play.google.com/store/apps/details?id=com.amrabdelhameed.ella_lyaabdoon">
+<img src="assets/playstore.png" width="170" alt="Ella Lyaabdoon App Logo">
+</a>
+
+<a href="https://play.google.com/store/apps/details?id=com.amrabdelhameed.ella_lyaabdoon">
+<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" width="170" alt="Get it on Google Play">
+</a>
+
 [![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
 [![Firebase](https://img.shields.io/badge/firebase-%23039BE5.svg?style=for-the-badge&logo=firebase)](https://firebase.google.com/)
@@ -7,7 +17,7 @@
 
 **Ella Lyaabdoon** (إلا ليعبدون) is a smart, modern spiritual companion app designed to help Muslims build a consistent and meaningful relationship with Zekr (remembrance of Allah). Inspired by the profound concept of turning every moment into worship, the app organizes your day around prayer times, offering authentic, Hadith-backed rewards.
 
-> **Current Version**: 1.6.0+18
+> **Current Version**: 1.9.0+21
 
 ## 🏆 App Achievements
 
@@ -143,18 +153,23 @@ We value your feedback! Reach out to us directly via WhatsApp for suggestions or
 
 ## 🏗 Architecture
 
-The project follows a **Feature-First Clean Architecture** approach, ensuring scalability and maintainability.
+The project strictly follows a **Feature-First Architecture**, ensuring high modularity, predictable folder layout, and clean separation of concerns.
 
 ```mermaid
 graph TD
-    UI[Presentation Layer / Widgets] --> Cubit[Logic Layer / Cubits]
-    Cubit --> Repo[Repository Layer]
-    Repo --> DataSource[Data Source / Hive & Firebase]
+    Presentation[Presentation Layer / Screens & Widgets] --> Logic[Logic Layer / Cubits & Blocs]
+    Logic --> Services[Services & Data Sources]
+    Services --> Storage[Storage / Hive & Shared Preferences]
 ```
 
-- **Core**: Contains shared services, constants, and utilities (e.g., location service, database providers).
-- **Features**: Modularized by functionality (Home, History, Settings, Intro). Each feature contains its own logic and presentation layers.
-- **Dependency Injection**: Centrally managed via `get_it` for decoupling components.
+Each feature adheres to a uniform layer template:
+- `data/`: Data models, local providers, static data lists
+- `logic/`: State management (Cubits/Blocs & States)
+- `presentation/screens/`: Full-page views
+- `presentation/widgets/`: Modular, feature-specific UI widgets
+- `services/`: Feature-specific background processes & business services
+
+Shared infrastructure is neatly isolated inside `core/` (`networking/`, `notifications/`, `widgets/`, `constants/`, `models/`, `services/`, `utils/`, `di/`).
 
 ---
 
@@ -162,31 +177,55 @@ graph TD
 
 ```text
 lib/
-├── core/                           # Shared logic, services, and constants
-│   ├── di/                         # Dependency Injection setup (get_it)
-│   ├── services/                   # Core services (location, prayer, widget, streak, notifications)
-│   ├── constants/                  # App theme, routes, and app lists (Azkar data)
-│   ├── models/                     # Data models (timeline item, reward, azan period)
-│   ├── shared_widgets/             # Reusable UI components
-│   ├── utils/                      # Helper utilities (azan, ramadan, notifications)
-│   └── services/dynamic_app_theme/ # Theme customization
-├── features/                       # Feature-based modules
-│   ├── home/                       # Main dashboard, timeline, and reels view
-│   │   ├── presentation/           # UI screens and widgets
-│   │   │   ├── screens/            # HomeScreen, ReelsViewScreen
-│   │   │   └── widgets/             # Timeline, reward, streak widgets
-│   │   └── logic/                  # Business logic (HomeCubit, TranslationCubit, QuranAudio)
-│   ├── history/                    # Progress tracking (database and cubit)
-│   ├── statistics/                 # Statistics screen with charts
-│   ├── settings/                   # User preferences and customization
-│   │   ├── presentation/           # Settings UI
-│   │   └── logic/                   # Settings and location state management
-│   └── intro/                      # Onboarding experience
-├── utils/                          # Helper classes (notifications, dio, constants)
-├── app_router.dart                 # Centralized routing configuration (go_router)
+├── app_router.dart                 # Centralized routing configuration (GoRouter)
 ├── firebase_options.dart           # Firebase configuration
-├── main.dart                       # App entry point and initialization
-└── utils/constants/                # App colors
+├── main.dart                       # App entry point & background callbacks
+│
+├── core/                           # Shared cross-cutting infrastructure
+│   ├── constants/                  # Colors, routes, theme
+│   ├── di/                         # Dependency injection setup (get_it)
+│   ├── models/                     # Shared models (azan periods, timeline items)
+│   ├── networking/                 # HTTP client factory (dio)
+│   ├── notifications/              # Local notification helper & channels
+│   ├── services/                   # App-wide services (database provider, cache helper)
+│   ├── utils/                      # Helper utilities (azan calculation, router observer)
+│   └── widgets/                    # Shared reusable UI widgets (pulsing wrapper, zeena)
+│
+└── features/                       # Modular feature domain packages
+    ├── history/                    # User Zikr history & streak logs
+    │   ├── data/                   # History database provider
+    │   ├── logic/                  # HistoryCubit & state
+    │   └── presentation/screens/   # HistoryScreen
+    │
+    ├── home/                       # Main dashboard, timeline & reels
+    │   ├── data/                   # Timeline azkar lists & content data
+    │   ├── logic/                  # HomeCubit, QuranAudioCubit, TranslationCubit
+    │   ├── presentation/
+    │   │   ├── screens/            # HomeScreen, ReelsViewScreen
+    │   │   └── widgets/            # Timeline header, reward items, streak animations
+    │   └── services/               # Prayer widget service, Zikr suggestion & widget service
+    │
+    ├── intro/                      # Onboarding experience
+    │   ├── logic/                  # IntroCubit & state
+    │   └── presentation/screens/   # IntroScreen
+    │
+    ├── location/                   # Location permission & coordinate management
+    │   ├── logic/                  # LocationCubit & state
+    │   ├── presentation/screens/   # LocationPermissionScreen
+    │   └── services/               # LocationService & LocationStorage
+    │
+    ├── settings/                   # App preferences & theme configuration
+    │   ├── logic/                  # SettingsCubit & state
+    │   ├── presentation/
+    │   │   ├── screens/            # SettingsScreen, NotificationSettingsScreen
+    │   │   └── widgets/            # ColorPickerDialog, DynamicAppTheme
+    │   └── services/               # Period notification reschedule service
+    │
+    ├── statistics/                 # Visual progress analytics & charts
+    │   └── presentation/screens/   # StatisticsScreen
+    │
+    └── streak/                     # Streak calculation & motivational engagement
+        └── services/               # StreakService, MotivationalNotificationService
 ```
 
 ---
@@ -252,6 +291,17 @@ lib/
     ```
 
 ---
+## 🌐 Live Website
+
+Visit the official **Ella Lyaabdoon** web experience:
+
+<a href="https://ella-lyaabdoon.vercel.app/">
+<img src="https://img.shields.io/badge/Visit%20Live%20Website-ella--lyaabdoon.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Visit Ella Lyaabdoon Website">
+</a>
+
+**Website:** https://ella-lyaabdoon.vercel.app/
+
+> Explore Ella Lyaabdoon online and learn more about the app and its spiritual experience.
 
 ## 🙌 Contributors
 

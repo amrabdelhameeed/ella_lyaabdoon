@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
-import 'package:ella_lyaabdoon/core/services/streak_service.dart';
+import 'package:ella_lyaabdoon/features/streak/services/streak_service.dart';
 
 @pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse response) async {

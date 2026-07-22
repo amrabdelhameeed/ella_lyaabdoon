@@ -8,15 +8,15 @@ import 'package:device_preview/device_preview.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:ella_lyaabdoon/app_router.dart';
 import 'package:ella_lyaabdoon/core/di/di.dart';
-import 'package:ella_lyaabdoon/core/services/prayer_widget_service.dart';
+import 'package:ella_lyaabdoon/features/home/services/prayer_widget_service.dart';
 import 'package:ella_lyaabdoon/firebase_options.dart';
 import 'package:ella_lyaabdoon/core/services/app_services_database_provider.dart';
 import 'package:ella_lyaabdoon/features/history/data/history_db_provider.dart';
 import 'package:ella_lyaabdoon/core/constants/app_theme.dart';
 import 'package:ella_lyaabdoon/core/services/cache_helper.dart';
 import 'package:ella_lyaabdoon/core/utils/observer.dart';
-import 'package:ella_lyaabdoon/core/services/streak_service.dart';
-import 'package:ella_lyaabdoon/utils/notification_helper.dart';
+import 'package:ella_lyaabdoon/features/streak/services/streak_service.dart';
+import 'package:ella_lyaabdoon/core/notifications/notification_helper.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -31,7 +31,7 @@ import 'package:timezone/timezone.dart' as tz;
 import "package:path_provider/path_provider.dart" as path;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:home_widget/home_widget.dart';
-import 'package:ella_lyaabdoon/core/constants/app_lists.dart';
+import 'package:ella_lyaabdoon/features/home/data/app_lists.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ============================================================

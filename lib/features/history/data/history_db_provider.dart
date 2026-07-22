@@ -1,4 +1,4 @@
-import 'package:ella_lyaabdoon/core/constants/app_lists.dart';
+import 'package:ella_lyaabdoon/features/home/data/app_lists.dart';
 import 'package:ella_lyaabdoon/core/models/azan_day_period.dart';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';

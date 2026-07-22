@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../app_services_database_provider.dart';
+import 'package:ella_lyaabdoon/core/services/app_services_database_provider.dart';
 
 class DynamicAppTheme {
   static const List<Color> defaultColors = [

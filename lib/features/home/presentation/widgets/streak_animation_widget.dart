@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:clarity_flutter/clarity_flutter.dart';
-import 'package:ella_lyaabdoon/core/services/streak_service.dart';
+import 'package:ella_lyaabdoon/features/streak/services/streak_service.dart';
 import 'package:flutter/material.dart';
 
 class StreakAnimationWidget extends StatefulWidget {

@@ -11,7 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:ella_lyaabdoon/core/services/cache_helper.dart';
 import 'package:ella_lyaabdoon/core/services/app_services_database_provider.dart';
 import 'package:ella_lyaabdoon/features/history/data/history_db_provider.dart';
-import 'package:ella_lyaabdoon/core/services/location_storage.dart';
+import 'package:ella_lyaabdoon/features/location/services/location_storage.dart';
 
 /// Safely reads any value from Hive and converts it to a JSON-safe type.
 /// Hive stores exactly what you put in — if someone did box.put(key, 123)

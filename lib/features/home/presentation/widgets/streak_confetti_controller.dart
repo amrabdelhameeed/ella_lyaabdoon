@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:confetti/confetti.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:ella_lyaabdoon/core/services/streak_service.dart';
+import 'package:ella_lyaabdoon/features/streak/services/streak_service.dart';
 import 'package:flutter/material.dart';
 
 class StreakConfettiController {

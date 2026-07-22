@@ -1,6 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:ella_lyaabdoon/core/services/app_services_database_provider.dart';
-import 'package:ella_lyaabdoon/core/services/prayer_widget_service.dart';
+import 'package:ella_lyaabdoon/features/home/services/prayer_widget_service.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 

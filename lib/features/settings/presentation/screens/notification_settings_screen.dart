@@ -1,18 +1,18 @@
 import 'dart:convert';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:ella_lyaabdoon/core/constants/app_lists.dart';
+import 'package:ella_lyaabdoon/features/home/data/app_lists.dart';
 import 'package:ella_lyaabdoon/core/models/azan_day_period.dart';
 import 'package:ella_lyaabdoon/core/services/app_services_database_provider.dart';
 import 'package:ella_lyaabdoon/core/services/cache_helper.dart';
-import 'package:ella_lyaabdoon/core/services/motivational_notification_service.dart';
-import 'package:ella_lyaabdoon/core/services/streak_service.dart';
+import 'package:ella_lyaabdoon/features/streak/services/motivational_notification_service.dart';
+import 'package:ella_lyaabdoon/features/streak/services/streak_service.dart';
 import 'package:ella_lyaabdoon/core/utils/azan_helper.dart';
-import 'package:ella_lyaabdoon/utils/notification_helper.dart';
+import 'package:ella_lyaabdoon/core/notifications/notification_helper.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:ella_lyaabdoon/core/services/location_storage.dart';
+import 'package:ella_lyaabdoon/features/location/services/location_storage.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});

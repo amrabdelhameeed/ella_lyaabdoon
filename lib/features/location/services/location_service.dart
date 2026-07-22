@@ -1,8 +1,8 @@
-import 'package:ella_lyaabdoon/core/services/location_storage.dart';
+import 'package:ella_lyaabdoon/features/location/services/location_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
-import '../../utils/dio_factory.dart';
+import 'package:ella_lyaabdoon/core/networking/dio_factory.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class LocationService {

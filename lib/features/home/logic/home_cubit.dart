@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:ella_lyaabdoon/core/models/azan_day_period.dart';
-import 'package:ella_lyaabdoon/core/services/location_service.dart';
-import 'package:ella_lyaabdoon/core/services/location_storage.dart';
+import 'package:ella_lyaabdoon/features/location/services/location_service.dart';
+import 'package:ella_lyaabdoon/features/location/services/location_storage.dart';
 import 'package:ella_lyaabdoon/core/utils/azan_helper.dart';
 import 'package:ella_lyaabdoon/features/home/logic/home_state.dart';
 import 'package:geolocator/geolocator.dart';

@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:ella_lyaabdoon/core/services/cache_helper.dart';
 import 'package:ella_lyaabdoon/features/history/data/history_db_provider.dart';
-import 'package:ella_lyaabdoon/utils/notification_helper.dart';
+import 'package:ella_lyaabdoon/core/notifications/notification_helper.dart';
 import 'package:flutter/foundation.dart';
 
 class MotivationalNotificationService {

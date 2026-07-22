@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:ella_lyaabdoon/core/constants/app_lists.dart';
+import 'package:ella_lyaabdoon/features/home/data/app_lists.dart';
 import 'package:ella_lyaabdoon/core/di/di.dart';
 import 'package:ella_lyaabdoon/core/services/app_services_database_provider.dart';
 import 'package:ella_lyaabdoon/core/services/cache_helper.dart';
-import 'package:ella_lyaabdoon/core/services/dynamic_app_theme/color_picker_dialog.dart';
-import 'package:ella_lyaabdoon/core/services/streak_service.dart';
-import 'package:ella_lyaabdoon/features/settings/logic/location_cubit.dart';
-import 'package:ella_lyaabdoon/features/settings/logic/location_state.dart';
+import 'package:ella_lyaabdoon/features/settings/presentation/widgets/color_picker_dialog.dart';
+import 'package:ella_lyaabdoon/features/streak/services/streak_service.dart';
+import 'package:ella_lyaabdoon/features/location/logic/location_cubit.dart';
+import 'package:ella_lyaabdoon/features/location/logic/location_state.dart';
 import 'package:ella_lyaabdoon/features/settings/logic/settings_cubit.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
@@ -27,7 +27,7 @@ import 'package:ella_lyaabdoon/features/settings/presentation/widgets/suggest_zi
 import 'package:showcaseview/showcaseview.dart';
 import 'package:ella_lyaabdoon/core/services/data_export_import_service.dart';
 
-import 'package:ella_lyaabdoon/utils/notification_helper.dart';
+import 'package:ella_lyaabdoon/core/notifications/notification_helper.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});

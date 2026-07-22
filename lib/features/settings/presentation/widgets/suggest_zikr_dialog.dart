@@ -1,6 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:ella_lyaabdoon/core/models/timeline_reward.dart';
-import 'package:ella_lyaabdoon/core/services/zikr_suggestion_service.dart';
+import 'package:ella_lyaabdoon/features/home/services/zikr_suggestion_service.dart';
 import 'package:flutter/material.dart';
 
 class SuggestZikrDialog extends StatefulWidget {

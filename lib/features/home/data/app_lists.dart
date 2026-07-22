@@ -1,6 +1,6 @@
 import 'package:ella_lyaabdoon/core/models/azan_day_period.dart';
 import 'package:ella_lyaabdoon/core/models/timeline_item.dart';
-import 'package:ella_lyaabdoon/core/constants/shared_azkar.dart';
+import 'package:ella_lyaabdoon/features/home/data/shared_azkar.dart';
 import 'package:ella_lyaabdoon/core/models/timeline_reward.dart';
 
 class AppLists {

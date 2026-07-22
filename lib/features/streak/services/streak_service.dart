@@ -3,10 +3,10 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:ella_lyaabdoon/core/services/cache_helper.dart';
-import 'package:ella_lyaabdoon/core/services/motivational_notification_service.dart';
+import 'package:ella_lyaabdoon/features/streak/services/motivational_notification_service.dart';
 import 'package:ella_lyaabdoon/features/history/data/history_db_provider.dart';
-import 'package:ella_lyaabdoon/core/constants/app_lists.dart';
-import 'package:ella_lyaabdoon/utils/notification_helper.dart';
+import 'package:ella_lyaabdoon/features/home/data/app_lists.dart';
+import 'package:ella_lyaabdoon/core/notifications/notification_helper.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';

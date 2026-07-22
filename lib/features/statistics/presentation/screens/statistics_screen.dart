@@ -1,7 +1,7 @@
 import 'package:clarity_flutter/clarity_flutter.dart';
 import 'package:easy_localization/easy_localization.dart' as easy;
 import 'package:ella_lyaabdoon/core/services/app_services_database_provider.dart';
-import 'package:ella_lyaabdoon/core/services/streak_service.dart';
+import 'package:ella_lyaabdoon/features/streak/services/streak_service.dart';
 import 'package:ella_lyaabdoon/features/history/data/history_db_provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';

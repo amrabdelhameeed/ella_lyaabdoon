@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:ella_lyaabdoon/features/history/data/history_db_provider.dart';
-import 'package:ella_lyaabdoon/utils/notification_helper.dart';
+import 'package:ella_lyaabdoon/core/notifications/notification_helper.dart';
 import 'package:equatable/equatable.dart';
 part 'history_state.dart';
 

@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:ella_lyaabdoon/core/constants/app_routes.dart';
-import 'package:ella_lyaabdoon/features/settings/logic/location_cubit.dart';
-import 'package:ella_lyaabdoon/features/settings/logic/location_state.dart';
+import 'package:ella_lyaabdoon/features/location/logic/location_cubit.dart';
+import 'package:ella_lyaabdoon/features/location/logic/location_state.dart';
 import 'package:ella_lyaabdoon/features/settings/logic/settings_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

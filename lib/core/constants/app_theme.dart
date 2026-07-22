@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../utils/constants/app_colors.dart';
+import 'app_colors.dart';
 
 class AppTheme {
   static String font(String locale) => locale == 'en' ? 'sans' : 'kufi';

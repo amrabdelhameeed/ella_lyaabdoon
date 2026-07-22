@@ -2,15 +2,15 @@ import 'package:clarity_flutter/clarity_flutter.dart';
 import 'package:ella_lyaabdoon/features/home/presentation/screens/home_screen.dart';
 import 'package:ella_lyaabdoon/features/home/presentation/screens/reels_view_screen.dart';
 
-import 'package:ella_lyaabdoon/features/statistics/presentation/statistics_screen.dart';
+import 'package:ella_lyaabdoon/features/statistics/presentation/screens/statistics_screen.dart';
 import 'package:ella_lyaabdoon/features/settings/presentation/screens/notification_settings_screen.dart';
-import 'package:ella_lyaabdoon/features/intro/presentation/intro_screen.dart';
-import 'package:ella_lyaabdoon/features/settings/presentation/settings_screen.dart';
+import 'package:ella_lyaabdoon/features/intro/presentation/screens/intro_screen.dart';
+import 'package:ella_lyaabdoon/features/settings/presentation/screens/settings_screen.dart';
 import 'package:ella_lyaabdoon/core/services/app_services_database_provider.dart';
 import 'package:ella_lyaabdoon/core/constants/app_routes.dart';
-import 'package:ella_lyaabdoon/core/services/location_storage.dart';
+import 'package:ella_lyaabdoon/features/location/services/location_storage.dart';
 
-import 'package:ella_lyaabdoon/features/settings/presentation/screens/location_permission_screen.dart';
+import 'package:ella_lyaabdoon/features/location/presentation/screens/location_permission_screen.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
