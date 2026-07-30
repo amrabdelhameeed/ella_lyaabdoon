@@ -268,11 +268,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         vertical: 4,
                       ),
                       child: ListTile(
-                        leading: Icon(
-                          Icons.auto_stories,
-                          color: colorScheme.primary,
+                        leading: Stack(
+                          alignment: Alignment.topRight,
+                          children: [
+                            Icon(
+                              Icons.auto_stories,
+                              color: colorScheme.primary,
+                            ),
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: Colors.red,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
                         ),
-                        title: Text('open_quran'.tr()),
+                        title: Row(
+                          children: [
+                            Text('open_quran'.tr()),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.primary.withOpacity(.12),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                'New'.tr(),
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
                         subtitle: Text(
                           'open_quran_desc'.tr(),
                           style: Theme.of(

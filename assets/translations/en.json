@@ -341,7 +341,7 @@
   "evening": "Evening",
   "general": "General",
   "open_quran": "Open Quran",
-  "open_quran_desc": "Open the Quran app for reading and listening",
+  "open_quran_desc": "Read, listen, explore tafsir & translations, save bookmarks, and automatically track your reading progress.",
   "fasting_notifications": "Fasting and Friday Prayer Reminders",
   "fasting_notifications_desc": "Reminder for fasting on Monday and Thursday and Friday Prayer at 2 PM",
   "prayer_reminder_friday": "Salawat Reminder on Friday",
@@ -354,5 +354,7 @@
   "monday_fasting_reminder": "Monday Fasting",
   "monday_fasting_reminder_desc": "Reminder every Sunday at 9 PM",
   "thursday_fasting_reminder": "Thursday Fasting",
-  "thursday_fasting_reminder_desc": "Reminder every Wednesday at 9 PM"
+  "thursday_fasting_reminder_desc": "Reminder every Wednesday at 9 PM",
+  "new_update": "New Update",
+  "new_update_desc": "We have added many new features for you"
 }

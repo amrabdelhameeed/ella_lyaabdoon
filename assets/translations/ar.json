@@ -341,7 +341,7 @@
   "evening": "مساء",
   "general": "عام",
   "open_quran": "فتح القرآن",
-  "open_quran_desc": "افتح تطبيق القرآن للقراءة والاستماع",
+  "open_quran_desc": "اقرأ واستمع، مع التفسير والترجمة والعلامات، وحفظ تقدم قراءتك تلقائيًا.",
   "fasting_notifications": "تذكيرات الصيام وصلاة الجمعة",
   "fasting_notifications_desc": "تذكير بالصيام في يومي الاثنين والخميس وصلاة الجمعة يوم الجمعة عند الساعة 2 مساءً",
   "prayer_reminder_friday": "تذكير بالصلاة على النبي يوم الجمعة",
@@ -354,5 +354,7 @@
   "monday_fasting_reminder": "صيام يوم الاثنين",
   "monday_fasting_reminder_desc": "تذكير كل أحد الساعة 9 مساءً",
   "thursday_fasting_reminder": "صيام يوم الخميس",
-  "thursday_fasting_reminder_desc": "تذكير كل أربعاء الساعة 9 مساءً"
+  "thursday_fasting_reminder_desc": "تذكير كل أربعاء الساعة 9 مساءً",
+  "new_update": "تحديث جديد",
+  "new_update_desc": "اطّلع على أحدث المزايا في تطبيق القرآن."
 }
