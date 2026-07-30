@@ -44,13 +44,32 @@ class PrayerRewardGlanceWidget : GlanceAppWidget() {
             val appPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             appPrefs.edit().putString("flutter.current_reward_id", rewardId).apply()
 
-            CompactWidgetContent(period, title, desc, time)
+            val counterValue = prefs.getString("counter_value", "0") ?: "0"
+            val counterVisible = prefs.getString("counter_visible", "false")?.toBoolean() ?: false
+            val allDone = prefs.getString("all_done", "false")?.toBoolean() ?: false
+
+            CompactWidgetContent(period, title, desc, time, counterValue, counterVisible, allDone)
         }
     }
 }
 
+private fun to12Hour(time: String): String {
+    return try {
+        val parts = time.split(":")
+        if (parts.size < 2) return time
+        var hour = parts[0].trim().toInt()
+        val minute = parts[1].trim().padStart(2, '0')
+        val suffix = if (hour < 12) "ص" else "م"
+        hour = hour % 12
+        if (hour == 0) hour = 12
+        "$hour:$minute $suffix"
+    } catch (e: Exception) {
+        time
+    }
+}
+
 @Composable
-private fun CompactWidgetContent(period: String, title: String, desc: String, time: String) {
+private fun CompactWidgetContent(period: String, title: String, desc: String, time: String, counterValue: String = "0", counterVisible: Boolean = false, allDone: Boolean = false) {
     val primaryGreen = Color(0xFF2D5F3F)
     val accentGreen = Color(0xFF4A9B6A)
     val surfaceGreen = Color(0xFF1C4430)
@@ -108,77 +127,118 @@ private fun CompactWidgetContent(period: String, title: String, desc: String, ti
                             textAlign = TextAlign.Center
                         )
                     )
+                    Spacer(modifier = GlanceModifier.width(8.dp))
+                    Text(
+                        text = to12Hour(time),
+                        style = TextStyle(
+                            color = whiteAlpha70,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    )
                 }
 
                 Spacer(modifier = GlanceModifier.height(10.dp))
 
-                // CLICKABLE CONTENT AREA
-                Box(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .defaultWeight()
-                        .background(ColorProvider(Color(0x01000000)))
-                        .cornerRadius(14.dp)
-                        .clickable(actionRunCallback<LaunchAppCallback>())
-                        .padding(8.dp)
-                ) {
-
-                    // Visual card
+                // CONTENT AREA
+                if (allDone) {
+                    // Completion message when all zikrs are done today
                     Box(
                         modifier = GlanceModifier
-                            .fillMaxSize()
-                            .background(ColorProvider(Color(0x1AFFFFFF)))
+                            .fillMaxWidth()
+                            .defaultWeight()
+                            .background(ColorProvider(Color(0x01000000)))
                             .cornerRadius(14.dp)
-                            .padding(12.dp),
-                        contentAlignment = Alignment.Center
+                            .clickable(actionRunCallback<LaunchAppCallback>())
+                            .padding(8.dp)
                     ) {
-
-                        Column(
-                            modifier = GlanceModifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalAlignment = Alignment.Top
+                        Box(
+                            modifier = GlanceModifier
+                                .fillMaxSize()
+                                .background(ColorProvider(Color(0x1AFFFFFF)))
+                                .cornerRadius(14.dp)
+                                .padding(12.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-
                             Text(
-                                text = title,
+                                text = "ما شاء الله، أتممت جميع الأذكار لهذا الوقت 🌿",
                                 style = TextStyle(
                                     color = white,
-                                    fontSize = 17.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center
                                 )
                             )
-
-                            Spacer(modifier = GlanceModifier.height(6.dp))
-
-                            Spacer(
-                                modifier = GlanceModifier
-                                    .width(60.dp)
-                                    .height(1.5.dp)
-                                    .background(whiteAlpha30)
-                            )
-
-                            Spacer(modifier = GlanceModifier.height(6.dp))
-
-                            // Dynamic font size based on description length
-                            val descFontSize = when {
-                                desc.length > 100 -> 14.sp  // Very long text
-                                desc.length > 60 -> 15.sp   // Long text
-                                desc.length > 30 -> 16.sp   // Medium text
-                                else -> 20.sp               // Short text
-                            }
-
-                            Text(
-                                text = desc,
-                                style = TextStyle(
-                                    color = whiteAlpha90,
-                                    fontSize = descFontSize,
-                                    textAlign = TextAlign.Center,
-                                ),
-                                maxLines = 8
-                            )
                         }
                     }
+                } else {
+                    // Normal reward card
+                    Box(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .defaultWeight()
+                            .background(ColorProvider(Color(0x01000000)))
+                            .cornerRadius(14.dp)
+                            .clickable(actionRunCallback<LaunchAppCallback>())
+                            .padding(8.dp)
+                    ) {
+
+                        Box(
+                            modifier = GlanceModifier
+                                .fillMaxSize()
+                                .background(ColorProvider(Color(0x1AFFFFFF)))
+                                .cornerRadius(14.dp)
+                                .padding(12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+
+                            Column(
+                                modifier = GlanceModifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalAlignment = Alignment.Top
+                            ) {
+
+                                Text(
+                                    text = title,
+                                    style = TextStyle(
+                                        color = white,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center
+                                    )
+                                )
+
+                                Spacer(modifier = GlanceModifier.height(6.dp))
+
+                                Spacer(
+                                    modifier = GlanceModifier
+                                        .width(60.dp)
+                                        .height(1.5.dp)
+                                        .background(whiteAlpha30)
+                                )
+
+                                Spacer(modifier = GlanceModifier.height(6.dp))
+
+                                val descFontSize = when {
+                                    desc.length > 100 -> 14.sp
+                                    desc.length > 60 -> 15.sp
+                                    desc.length > 30 -> 16.sp
+                                    else -> 20.sp
+                                }
+
+                                Text(
+                                    text = desc,
+                                    style = TextStyle(
+                                        color = whiteAlpha90,
+                                        fontSize = descFontSize,
+                                        textAlign = TextAlign.Center,
+                                    ),
+                                    maxLines = 8
+                                )
+                            }
+                        }
+                    }
+
                 }
 
                 Spacer(modifier = GlanceModifier.height(8.dp))
@@ -189,45 +249,73 @@ private fun CompactWidgetContent(period: String, title: String, desc: String, ti
                     verticalAlignment = Alignment.CenterVertically
                 ) {
 
-                    Text(
-                        text = "⏰ $time",
-                        style = TextStyle(
-                            color = whiteAlpha70,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    )
-
-                    Spacer(modifier = GlanceModifier.defaultWeight())
-
-                    // Zikr Done Button
-                    Box(
-                        modifier = GlanceModifier
-                            .height(34.dp)
-                            .background(primaryGreen)
-                            .cornerRadius(17.dp)
-                            .clickable(actionRunCallback<MarkZikrDoneCallback>())
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalAlignment = Alignment.CenterHorizontally
+                    if (!allDone && counterVisible) {
+                        Box(
+                            modifier = GlanceModifier
+                                .size(30.dp)
+                                .background(accentGreen)
+                                .cornerRadius(15.dp)
+                                .clickable(actionRunCallback<ResetCounterCallback>())
+                                .padding(6.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text("✅", style = TextStyle(fontSize = 12.sp))
-                            Spacer(modifier = GlanceModifier.width(4.dp))
-                            Text(
-                                text = "تم الذكر",
-                                style = TextStyle(
-                                    color = white,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
+                            Text("↺", style = TextStyle(color = white, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                        }
+
+                        Spacer(modifier = GlanceModifier.width(8.dp))
+
+                        Text(
+                            text = counterValue,
+                            style = TextStyle(color = white, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        )
+
+                        Spacer(modifier = GlanceModifier.width(8.dp))
+
+                        Box(
+                            modifier = GlanceModifier
+                                .size(30.dp)
+                                .background(accentGreen)
+                                .cornerRadius(15.dp)
+                                .clickable(actionRunCallback<IncrementCounterCallback>())
+                                .padding(6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", style = TextStyle(color = white, fontSize = 15.sp, fontWeight = FontWeight.Bold))
                         }
                     }
 
-                    Spacer(modifier = GlanceModifier.width(8.dp))
+                    Spacer(modifier = GlanceModifier.defaultWeight())
+
+                    if (!allDone) {
+                        // Zikr Done Button
+                        Box(
+                            modifier = GlanceModifier
+                                .height(34.dp)
+                                .background(primaryGreen)
+                                .cornerRadius(17.dp)
+                                .clickable(actionRunCallback<MarkZikrDoneCallback>())
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("✅", style = TextStyle(fontSize = 12.sp))
+                                Spacer(modifier = GlanceModifier.width(4.dp))
+                                Text(
+                                    text = "تم الذكر",
+                                    style = TextStyle(
+                                        color = white,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = GlanceModifier.width(8.dp))
+                    }
 
                     Box(
                         modifier = GlanceModifier
@@ -328,6 +416,32 @@ class MarkZikrDoneCallback : ActionCallback {
         HomeWidgetBackgroundIntent.getBroadcast(
             context,
             Uri.parse("homeWidget://zikr_done")
+        ).send()
+    }
+}
+
+class IncrementCounterCallback : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters
+    ) {
+        HomeWidgetBackgroundIntent.getBroadcast(
+            context,
+            Uri.parse("homeWidget://counter_increment")
+        ).send()
+    }
+}
+
+class ResetCounterCallback : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters
+    ) {
+        HomeWidgetBackgroundIntent.getBroadcast(
+            context,
+            Uri.parse("homeWidget://counter_reset")
         ).send()
     }
 }

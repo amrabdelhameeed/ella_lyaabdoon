@@ -5,6 +5,7 @@ import 'package:ella_lyaabdoon/core/utils/azan_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:intl/intl.dart';
+import 'package:ella_lyaabdoon/features/history/data/history_db_provider.dart';
 import 'dart:math';
 
 class PrayerWidgetService {
@@ -23,9 +24,17 @@ class PrayerWidgetService {
       );
 
       final random = Random();
-      final randomReward = currentItem.rewards.isNotEmpty
-          ? currentItem.rewards[random.nextInt(currentItem.rewards.length)]
-          : null;
+      final availableRewards = currentItem.rewards
+          .where((r) => !HistoryDBProvider.isCheckedToday(r.id))
+          .toList();
+      final allDone = availableRewards.isEmpty && currentItem.rewards.isNotEmpty;
+      final randomReward = allDone
+          ? null
+          : (availableRewards.isNotEmpty
+              ? availableRewards[random.nextInt(availableRewards.length)]
+              : (currentItem.rewards.isNotEmpty
+                  ? currentItem.rewards[random.nextInt(currentItem.rewards.length)]
+                  : null));
 
       final periodName = _getArabicPeriodName(currentPeriod);
 
@@ -34,6 +43,7 @@ class PrayerWidgetService {
       // debugPrint('   Title: ${randomReward?.title ?? "No reward"}');
 
       await HomeWidget.saveWidgetData<String>('current_period', periodName);
+      await HomeWidget.saveWidgetData<String>('all_done', allDone.toString());
 
       if (randomReward != null) {
         await HomeWidget.saveWidgetData<String>(
@@ -52,6 +62,24 @@ class PrayerWidgetService {
         );
       } else {
         await HomeWidget.saveWidgetData<String>('reward_id', '');
+      }
+
+      // Counter data
+      if (randomReward != null) {
+        final counterValue = randomReward.isWithCounter
+            ? HistoryDBProvider.getCounter(randomReward.id)
+            : 0;
+        await HomeWidget.saveWidgetData<String>(
+          'counter_value',
+          counterValue.toString(),
+        );
+        await HomeWidget.saveWidgetData<String>(
+          'counter_visible',
+          randomReward.isWithCounter.toString(),
+        );
+      } else {
+        await HomeWidget.saveWidgetData<String>('counter_value', '0');
+        await HomeWidget.saveWidgetData<String>('counter_visible', 'false');
       }
 
       final timeFormat = DateFormat('HH:mm');

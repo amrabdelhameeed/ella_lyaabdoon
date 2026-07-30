@@ -136,6 +136,34 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
     } catch (e, stack) {
       debugPrint('⚠️ Widget zikr_done failed: $e\n$stack');
     }
+  } else if (uri?.host == 'counter_increment') {
+    try {
+      await _ensureHiveReady();
+      final rewardId = await HomeWidget.getWidgetData<String>('reward_id');
+      if (rewardId != null && rewardId.isNotEmpty) {
+        await HistoryDBProvider.incrementCounter(rewardId);
+        final newValue = HistoryDBProvider.getCounter(rewardId);
+        await HomeWidget.saveWidgetData<String>(
+          'counter_value',
+          newValue.toString(),
+        );
+      }
+      await HomeWidget.updateWidget(androidName: 'PrayerRewardWidgetProvider');
+    } catch (e) {
+      debugPrint('⚠️ Widget counter_increment failed: $e');
+    }
+  } else if (uri?.host == 'counter_reset') {
+    try {
+      await _ensureHiveReady();
+      final rewardId = await HomeWidget.getWidgetData<String>('reward_id');
+      if (rewardId != null && rewardId.isNotEmpty) {
+        await HistoryDBProvider.resetCounter(rewardId);
+        await HomeWidget.saveWidgetData<String>('counter_value', '0');
+      }
+      await HomeWidget.updateWidget(androidName: 'PrayerRewardWidgetProvider');
+    } catch (e) {
+      debugPrint('⚠️ Widget counter_reset failed: $e');
+    }
   }
 }
 
