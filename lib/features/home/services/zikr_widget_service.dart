@@ -36,13 +36,9 @@ class RewardWidgetService {
         if (i < selectedRewards.length) {
           final reward = selectedRewards[i];
 
-          // Async call
           bool isChecked = await HistoryDBProvider.isCheckedTodayAsync(
             reward.id,
           );
-
-          // Save check in Hive
-          await HistoryDBProvider.saveCheckState(reward.id, isChecked);
 
           // Save to HomeWidget
           await HomeWidget.saveWidgetData<String>(

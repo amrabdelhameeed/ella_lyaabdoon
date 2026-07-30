@@ -39,14 +39,22 @@ class HistoryDBProvider {
   /// Reload the boxes from disk to sync changes made by background isolates
   static Future<void> reload() async {
     _invalidateCaches();
-    // try {
-    //   if (_box != null && _box!.isOpen) {
-    //     await _box!.close();
-    //   }
-    //   _box = await Hive.openBox<List<String>>(_boxName);
-    // } catch (e) {
-    //   debugPrint('⚠️ Error reloading HistoryDBProvider: $e');
-    // }
+    try {
+      if (_box != null && _box!.isOpen) {
+        await _box!.close();
+      }
+      _box = await Hive.openBox<List<String>>(_boxName);
+    } catch (e) {
+      debugPrint('⚠️ Error reloading HistoryDBProvider history box: $e');
+    }
+    try {
+      if (_counterBox != null && _counterBox!.isOpen) {
+        await _counterBox!.close();
+      }
+      _counterBox = await Hive.openBox<int>(_counterBoxName);
+    } catch (e) {
+      debugPrint('⚠️ Error reloading HistoryDBProvider counter box: $e');
+    }
   }
 
   static Box<List<String>> get _safeBox {

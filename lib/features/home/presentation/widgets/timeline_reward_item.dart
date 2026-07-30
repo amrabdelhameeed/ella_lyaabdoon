@@ -4,12 +4,14 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:ella_lyaabdoon/core/models/timeline_reward.dart';
 import 'package:ella_lyaabdoon/core/services/app_services_database_provider.dart';
 import 'package:ella_lyaabdoon/features/home/services/zikr_widget_service.dart';
+import 'package:ella_lyaabdoon/features/home/services/prayer_widget_service.dart';
 import 'package:ella_lyaabdoon/features/home/presentation/widgets/reward_dialog.dart';
 import 'package:ella_lyaabdoon/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ella_lyaabdoon/features/history/logic/history_cubit.dart';
 import 'package:ella_lyaabdoon/features/history/data/history_db_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class TimelineRewardItem extends StatefulWidget {
   final TimelineReward reward;
@@ -55,12 +57,28 @@ class _TimelineRewardItemState extends State<TimelineRewardItem> {
   }
 
   void _toggleCheck() async {
+    // Remove this zikr from pending queue so background won't re-add it
+    final prefs = await SharedPreferences.getInstance();
+    final queueRaw = prefs.getString('pending_zikr_queue') ?? '';
+    if (queueRaw.isNotEmpty) {
+      final updated = queueRaw.split(',').where((e) {
+        final parts = e.trim().split('|');
+        return parts.isNotEmpty && parts[0] != widget.reward.id;
+      }).join(',');
+      if (updated.isEmpty) {
+        await prefs.remove('pending_zikr_queue');
+      } else {
+        await prefs.setString('pending_zikr_queue', updated);
+      }
+    }
+
     final currentlyChecked = HistoryDBProvider.isCheckedToday(widget.reward.id);
     final historyCubit = context.read<HistoryCubit>();
 
     if (currentlyChecked) {
       historyCubit.toggleCheck(widget.reward.id);
       await RewardWidgetService.updateWidget();
+      await PrayerWidgetService.updateWidget();
       return;
     }
 

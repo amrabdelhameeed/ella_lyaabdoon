@@ -123,6 +123,27 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   final Set<String> _celebratedPeriodMilestones = {};
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (state == AppLifecycleState.resumed) {
+      // ✅ Reload Hive box from disk FIRST — picks up changes made by background isolate
+      await HistoryDBProvider.reload();
+
+      // Process any remaining pending widget zikrs that background didn't catch
+      await StreakService.processPendingWidgetZikr();
+
+      PrayerWidgetService.updateWidget();
+
+      if (mounted) {
+        // Force full history reload so UI reflects background writes
+        _historyCubit.reloadChecks();
+        StreakService.refreshStreakNotifier();
+
+        // Trigger a setState so _sortRewardsByCompletion re-runs with fresh data
+        setState(() {});
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -406,28 +427,6 @@ class _HomeScreenState extends State<HomeScreen>
     _scrollController.dispose();
     _pulseController.dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) async {
-    if (state == AppLifecycleState.resumed) {
-      // ✅ Reload Hive box from disk FIRST — picks up changes made by background isolate
-      await HistoryDBProvider.reload();
-
-      // Process any remaining pending widget zikrs that background didn't catch
-      await StreakService.processPendingWidgetZikr();
-
-      PrayerWidgetService.updateWidget();
-
-      if (mounted) {
-        // Force full history reload so UI reflects background writes
-        _historyCubit.reloadChecks();
-        StreakService.refreshStreakNotifier();
-
-        // Trigger a setState so _sortRewardsByCompletion re-runs with fresh data
-        setState(() {});
-      }
-    }
   }
 
   @override
@@ -829,15 +828,16 @@ class _HomeScreenState extends State<HomeScreen>
       isLeftAligned: isLeftAligned,
       isLast: isLast,
       pulseAnimation: _pulseAnimation,
-      onChecked: () {
-        _checkZikrMilestone();
-        final shuffledRewards = _shuffledRewards[period] ?? [];
-        final totalCount = shuffledRewards.length;
-        final doneCount = shuffledRewards
-            .where((r) => HistoryDBProvider.isCheckedToday(r.id))
-            .length;
-        _checkPeriodMilestone(period, doneCount, totalCount);
-      },
+                    onChecked: () {
+                      _checkZikrMilestone();
+                      PrayerWidgetService.updateWidget();
+                      final shuffledRewards = _shuffledRewards[period] ?? [];
+                      final totalCount = shuffledRewards.length;
+                      final doneCount = shuffledRewards
+                          .where((r) => HistoryDBProvider.isCheckedToday(r.id))
+                          .length;
+                      _checkPeriodMilestone(period, doneCount, totalCount);
+                    },
     );
   }
 
