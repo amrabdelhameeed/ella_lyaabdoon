@@ -371,9 +371,7 @@ class DataExportImportService {
     if (data == null || data.isEmpty) return;
 
     try {
-      final box = Hive.isBoxOpen(boxName)
-          ? Hive.box<List<String>>(boxName)
-          : await Hive.openBox<List<String>>(boxName);
+      final box = await _getLiveListBox(boxName);
 
       for (final entry in data.entries) {
         if (entry.value is! List) continue;
@@ -385,6 +383,26 @@ class DataExportImportService {
     }
   }
 
+  /// Returns a live box instance for the given list box. Prefers the
+  /// HistoryDBProvider-managed references (which are kept open) over a raw
+  /// `Hive.box` lookup, because a closed-but-still-registered box instance
+  /// makes every write throw "Box has already been closed." in Hive 2.2.3.
+  static Future<Box<List<String>>> _getLiveListBox(String boxName) async {
+    switch (boxName) {
+      case 'zikrHistoryBox':
+        return HistoryDBProvider.getLiveHistoryBox();
+      case 'appOpensBox':
+        return HistoryDBProvider.getLiveAppOpensBox();
+    }
+    final box = Hive.isBoxOpen(boxName)
+        ? Hive.box<List<String>>(boxName)
+        : await Hive.openBox<List<String>>(boxName);
+    if (!box.isOpen) {
+      return Hive.openBox<List<String>>(boxName);
+    }
+    return box;
+  }
+
   static Future<void> _importIntBox(
     String boxName,
     Map<String, dynamic>? data,
@@ -392,9 +410,7 @@ class DataExportImportService {
     if (data == null || data.isEmpty) return;
 
     try {
-      final box = Hive.isBoxOpen(boxName)
-          ? Hive.box<int>(boxName)
-          : await Hive.openBox<int>(boxName);
+      final box = await HistoryDBProvider.getLiveCounterBox();
 
       for (final entry in data.entries) {
         final value = entry.value;

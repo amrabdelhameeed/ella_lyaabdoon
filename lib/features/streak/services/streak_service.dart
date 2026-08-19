@@ -10,7 +10,6 @@ import 'package:ella_lyaabdoon/core/notifications/notification_helper.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class StreakService {
@@ -41,8 +40,11 @@ class StreakService {
   static const String _pendingCelebrationKey = 'pendingCelebration';
 
   // Streak saves keys
-  static const String _usedStreakSavesCountKey = 'usedStreakSavesCount';
-  static const String _usedStreakSavesMonthKey = 'usedStreakSavesMonth';
+  // v2: bumped to force a fresh reset for existing installs (the old
+  // month-based logic never returned retries after a break, so stored usage
+  // from previous versions is discarded).
+  static const String _usedStreakSavesCountKey = 'usedStreakSavesCount_v2';
+  static const String _usedStreakSavesMonthKey = 'usedStreakSavesMonth_v2';
   static const int maxStreakSavesPerMonth = 3;
 
   // Milestone thresholds
@@ -94,11 +96,15 @@ class StreakService {
   }
 
   static int getUsedStreakSaves() {
-    final currentMonth = DateFormat('yyyy-MM').format(DateTime.now());
+    final currentMonth = DateFormat('yyyy-MM', 'en').format(DateTime.now());
     final savedMonth = CacheHelper.getString(_usedStreakSavesMonthKey);
 
     if (savedMonth != currentMonth) {
-      return 0; // New month, 0 used
+      // New month: persist the reset so the stored value always reflects
+      // the current month's usage (saves are per-month, not forever).
+      CacheHelper.setString(_usedStreakSavesMonthKey, currentMonth);
+      CacheHelper.setInt(_usedStreakSavesCountKey, 0);
+      return 0;
     }
     return CacheHelper.getInt(_usedStreakSavesCountKey);
   }
@@ -108,10 +114,18 @@ class StreakService {
   }
 
   static void _useStreakSaves(int count) {
-    final currentMonth = DateFormat('yyyy-MM').format(DateTime.now());
+    final currentMonth = DateFormat('yyyy-MM', 'en').format(DateTime.now());
     int used = getUsedStreakSaves();
     CacheHelper.setString(_usedStreakSavesMonthKey, currentMonth);
     CacheHelper.setInt(_usedStreakSavesCountKey, used + count);
+  }
+
+  /// Give all streak retries back (used saves reset to 0 for this month).
+  /// Called whenever the streak is broken or manually reset.
+  static void _resetStreakSaves() {
+    final currentMonth = DateFormat('yyyy-MM', 'en').format(DateTime.now());
+    CacheHelper.setString(_usedStreakSavesMonthKey, currentMonth);
+    CacheHelper.setInt(_usedStreakSavesCountKey, 0);
   }
 
   static Future<void> handleAppOpen() async {
@@ -131,7 +145,9 @@ class StreakService {
     final lastOpenStr = CacheHelper.getString(_lastOpenKey);
     int currentstreakCount = CacheHelper.getInt(_streakCountKey);
 
-    debugPrint('📅 Today: ${DateFormat("yyyy-MM-dd").format(todayDateOnly)}');
+    debugPrint(
+      '📅 Today: ${DateFormat("yyyy-MM-dd", "en").format(todayDateOnly)}',
+    );
     debugPrint('💾 Last open stored: $lastOpenStr');
     debugPrint('🔥 Current streak count: $currentstreakCount');
 
@@ -144,7 +160,7 @@ class StreakService {
       final lastOpenDateOnly = _getDateOnly(lastOpen);
 
       debugPrint(
-        '📆 Last open date: ${DateFormat("yyyy-MM-dd").format(lastOpenDateOnly)}',
+        '📆 Last open date: ${DateFormat("yyyy-MM-dd", "en").format(lastOpenDateOnly)}',
       );
 
       // Calculate difference in days
@@ -344,7 +360,7 @@ class StreakService {
           approximateStartDate.toIso8601String(),
         );
         debugPrint(
-          '✅ Set streak start date to: ${DateFormat("yyyy-MM-dd").format(approximateStartDate)}',
+          '✅ Set streak start date to: ${DateFormat("yyyy-MM-dd", "en").format(approximateStartDate)}',
         );
       }
 
@@ -393,7 +409,7 @@ class StreakService {
       'streak_started',
       parameters: {
         'streak_count': 1,
-        'date': DateFormat('yyyy-MM-dd').format(todayDateOnly),
+        'date': DateFormat('yyyy-MM-dd', "en").format(todayDateOnly),
       },
     );
 
@@ -447,7 +463,7 @@ class StreakService {
       parameters: {
         'previous_count': currentStreakCount,
         'new_count': newStreakCount,
-        'date': DateFormat('yyyy-MM-dd').format(todayDateOnly),
+        'date': DateFormat('yyyy-MM-dd', "en").format(todayDateOnly),
       },
     );
 
@@ -488,7 +504,7 @@ class StreakService {
         'new_count': newStreakCount,
         'days_missed': daysMissed,
         'saves_remaining': availableSaves,
-        'date': DateFormat('yyyy-MM-dd').format(todayDateOnly),
+        'date': DateFormat('yyyy-MM-dd', "en").format(todayDateOnly),
       },
     );
 
@@ -510,6 +526,9 @@ class StreakService {
     // Record the streak break
     _recordStreakBreak(previousStreak);
 
+    // Give the 3 retries back for the new streak
+    _resetStreakSaves();
+
     CacheHelper.setString(_lastOpenKey, now.toIso8601String());
     CacheHelper.setInt(_streakCountKey, 1);
 
@@ -524,7 +543,7 @@ class StreakService {
       parameters: {
         'previous_count': previousStreak,
         'days_missed': daysDifference - 1,
-        'date': DateFormat('yyyy-MM-dd').format(todayDateOnly),
+        'date': DateFormat('yyyy-MM-dd', "en").format(todayDateOnly),
       },
     );
 
@@ -661,6 +680,9 @@ class StreakService {
     CacheHelper.remove(_lastNotificationScheduledKey);
     await NotificationHelper.cancel(notificationId);
 
+    // Give the 3 retries back after a manual reset
+    _resetStreakSaves();
+
     _logEvent(
       'streak_reset_manual',
       parameters: {'previous_count': previousStreak},
@@ -792,7 +814,7 @@ class StreakService {
     if (!milestones.contains(newStreak)) return null;
 
     final lastCelebration = CacheHelper.getString(_lastCelebrationKey);
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final today = DateFormat('yyyy-MM-dd', "en").format(DateTime.now());
     if (lastCelebration == today) return null;
 
     final achieved = getAchievedMilestones();
@@ -880,7 +902,7 @@ class StreakService {
 
     // Update active days list
     final today = DateTime.now();
-    final todayStr = DateFormat('yyyy-MM-dd').format(today);
+    final todayStr = DateFormat('yyyy-MM-dd', "en").format(today);
     final activeDaysJson = CacheHelper.getString(_activeDaysListKey);
     List<String> activeDays = [];
 

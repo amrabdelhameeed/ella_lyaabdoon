@@ -1,6 +1,7 @@
 import 'package:ella_lyaabdoon/features/home/data/app_lists.dart';
 import 'package:ella_lyaabdoon/core/models/azan_day_period.dart';
-import 'package:flutter/material.dart';
+import 'package:ella_lyaabdoon/core/services/cache_helper.dart';
+import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
 class HistoryDBProvider {
@@ -9,6 +10,29 @@ class HistoryDBProvider {
   static const String _boxName = 'zikrHistoryBox';
   static const String _counterBoxName = 'zikrCounterBox';
   static const String _appOpensBoxName = 'appOpensBox';
+  static const String _migrationFlagKey = 'zikrIdMigrated_v1';
+
+  // Old 1.0.1 zikr IDs that were renamed across app versions, mapped to their
+  // current runtime IDs. Only confirmed renames are listed (same reward, title
+  // and/or hadith text unchanged); reward IDs that were fully removed are left
+  // in place so their history still counts toward the totals.
+  static const Map<String, String> _legacyIdMigration = {
+    'fajr_ishraq_hajj_umrah': 'shorouq_ishraq_hajj_umrah',
+    'fajr_dhimat_allah': 'fajr_protection',
+    'fajr_qiyam_layl': 'fajr_congregation',
+    'fajr_saved_from_fire': 'fajr_paradise_guarantee',
+    'fajr_bardain_jannah': 'asr_bardaun_paradise',
+    'asr_4_before': 'asr_4_rakat_before',
+    'asr_angels_meeting': 'asr_angels_witness',
+    'asr_ayat_kursi': 'asr_post_prayer_ayat_kursi',
+    'duhr_ayat_kursi': 'duhr_post_prayer_ayat_kursi',
+    'isha_ayat_kursi': 'isha_post_prayer_ayat_kursi',
+    'duhr_tasbih_after_salah': 'duhr_post_prayer_tasbih_33',
+    'isha_tasbih_33': 'isha_post_prayer_tasbih_33',
+    'subhan_allah_morning_100': 'morning_subhanallah_100',
+    'maghrib_ayat_kursi': 'maghrib_ayat_kursi_evening',
+    'maghrib_la_ilah_evening': 'maghrib_tahleel_100',
+  };
   static Box<List<String>>? _box;
   static Box<int>? _counterBox;
   static Box<List<String>>? _appOpensBox;
@@ -34,26 +58,135 @@ class HistoryDBProvider {
     _box = await Hive.openBox<List<String>>(_boxName);
     _counterBox = await Hive.openBox<int>(_counterBoxName);
     _appOpensBox = await Hive.openBox<List<String>>(_appOpensBoxName);
+    await migrateLegacyZikrIds();
+    debugDumpBoxStats();
   }
 
-  /// Reload the boxes from disk to sync changes made by background isolates
+  /// Reload the history provider.
+  ///
+  /// NOTE: this intentionally does NOT close/reopen the Hive boxes. In Hive
+  /// 2.2.3, closing a box and re-opening it can hand back a stale instance
+  /// that is still registered but already closed (`isBoxOpen` only checks the
+  /// registry map), after which every read/write throws
+  /// "Box has already been closed." — this silently broke backup imports.
+  /// The widget callback runs in the same isolate and shares these box
+  /// instances, so a close/reopen is unnecessary: just invalidate the caches
+  /// so queries rebuild from the live boxes.
   static Future<void> reload() async {
     _invalidateCaches();
-    try {
-      if (_box != null && _box!.isOpen) {
-        await _box!.close();
-      }
-      _box = await Hive.openBox<List<String>>(_boxName);
-    } catch (e) {
-      debugPrint('⚠️ Error reloading HistoryDBProvider history box: $e');
+    await migrateLegacyZikrIds();
+    debugDumpBoxStats();
+  }
+
+  /// One-time migration that merges zikr history recorded under IDs renamed
+  /// across app versions into their current IDs. Runs once per install
+  /// (gated by a CacheHelper flag) but is also triggered whenever legacy keys
+  /// appear again, e.g. after importing an old backup — the merge is
+  /// idempotent, so re-running is safe.
+  static Future<void> migrateLegacyZikrIds() async {
+    final box = _box;
+    if (box == null || !box.isOpen) return;
+
+    final legacyKeys = box.keys
+        .whereType<String>()
+        .where(_legacyIdMigration.containsKey)
+        .toList();
+    if (legacyKeys.isEmpty && CacheHelper.getBool(_migrationFlagKey)) return;
+
+    var migrated = 0;
+    for (final oldKey in legacyKeys) {
+      final newKey = _legacyIdMigration[oldKey]!;
+      final oldChecks = box.get(oldKey);
+      if (oldChecks == null) continue;
+      final merged = _mergeByDay(oldChecks, box.get(newKey) ?? const []);
+      await box.put(newKey, merged);
+      await box.delete(oldKey);
+      migrated++;
     }
-    try {
-      if (_counterBox != null && _counterBox!.isOpen) {
-        await _counterBox!.close();
+
+    if (migrated > 0) {
+      debugPrint('[DIAG] migrated $migrated legacy zikr ID(s)');
+      _invalidateCaches();
+    }
+    await CacheHelper.setBool(_migrationFlagKey, true);
+  }
+
+  /// Unions two check lists, keeping at most one entry per day (new entries
+  /// win). ISO date strings sort chronologically.
+  static List<String> _mergeByDay(List<String> a, List<String> b) {
+    final dayMap = <String, String>{};
+    for (final s in [...a, ...b]) {
+      try {
+        final d = DateTime.parse(s);
+        dayMap['${d.year}-${d.month}-${d.day}'] = s;
+      } catch (_) {
+        dayMap['raw-$s'] = s;
       }
-      _counterBox = await Hive.openBox<int>(_counterBoxName);
-    } catch (e) {
-      debugPrint('⚠️ Error reloading HistoryDBProvider counter box: $e');
+    }
+    return dayMap.values.toList()..sort();
+  }
+
+  /// Returns a live reference to the history box, re-initializing the boxes
+  /// if the cached reference is closed. Guards against any code path that
+  /// leaves a closed box registered.
+  static Future<Box<List<String>>> getLiveHistoryBox() async {
+    if (_box == null || !_box!.isOpen) {
+      await init();
+    }
+    return _box!;
+  }
+
+  static Future<Box<int>> getLiveCounterBox() async {
+    if (_counterBox == null || !_counterBox!.isOpen) {
+      await init();
+    }
+    return _counterBox!;
+  }
+
+  static Future<Box<List<String>>> getLiveAppOpensBox() async {
+    if (_appOpensBox == null || !_appOpensBox!.isOpen) {
+      await init();
+    }
+    return _appOpensBox!;
+  }
+
+  /// Temporary diagnostic: prints what is actually stored in zikrHistoryBox so
+  /// a stale cache or a failed import can be told apart from real data loss.
+  static void debugDumpBoxStats() {
+    if (!kDebugMode) return;
+    if (_box == null || !_box!.isOpen) {
+      debugPrint('[DIAG] zikrHistoryBox not open');
+      return;
+    }
+    final boxKeys = _box!.keys.whereType<String>().toSet();
+    final currentIds = AppLists.timelineItems
+        .expand((item) => item.rewards)
+        .map((r) => r.id)
+        .toSet();
+    final legacyKeys =
+        (boxKeys.where((k) => !currentIds.contains(k)).toList()..sort()).join(
+          ',',
+        );
+    int uniqueDayCount = 0;
+    for (final key in boxKeys) {
+      final list = _box!.get(key);
+      if (list == null) continue;
+      final days = <String>{};
+      for (final s in list) {
+        try {
+          final d = DateTime.parse(s);
+          days.add('${d.year}-${d.month}-${d.day}');
+        } catch (_) {}
+      }
+      uniqueDayCount += days.length;
+    }
+    debugPrint(
+      '[DIAG] boxKeys=${boxKeys.length} currentIds=${currentIds.length} '
+      'legacyKeys=${boxKeys.length - (boxKeys.where((k) => currentIds.contains(k)).length)} '
+      'allTimeDedup=$uniqueDayCount',
+    );
+    if (legacyKeys.isNotEmpty) {
+      debugPrint('[DIAG] legacy keys in box: $legacyKeys');
     }
   }
 
@@ -196,14 +329,16 @@ class HistoryDBProvider {
     final cache = <String, List<DateTime>>{};
     if (_box == null || !_box!.isOpen) return cache;
 
-    final allRewards = AppLists.timelineItems
-        .expand((item) => item.rewards)
-        .toList();
+    // Iterate every key actually stored in the box, not just the reward IDs
+    // currently known to AppLists.timelineItems. Zikr IDs recorded under older
+    // app versions (renamed/removed rewards) must still count toward stats,
+    // otherwise data restored from a backup silently vanishes.
+    for (final key in _box!.keys) {
+      if (key is! String) continue;
 
-    for (final reward in allRewards) {
-      final List<String>? checkStrings = _box!.get(reward.id);
+      final List<String>? checkStrings = _box!.get(key);
       if (checkStrings == null) {
-        cache[reward.id] = [];
+        cache[key] = [];
         continue;
       }
 
@@ -217,7 +352,7 @@ class HistoryDBProvider {
           }
         } catch (_) {}
       }
-      cache[reward.id] = uniqueDates.values.toList()..sort();
+      cache[key] = uniqueDates.values.toList()..sort();
     }
 
     _checksCache = cache;

@@ -85,7 +85,13 @@ class _StatisticsScreenState extends State<StatisticsScreen>
   }
 
   Future<void> _reloadAndLoad() async {
-    await HistoryDBProvider.reload(); // flush stale box state
+    // Never read stats from a possibly-closed box reference (Hive 2.2.3 can
+    // leave a closed box registered, after which every read returns 0). Force
+    // the boxes back open before reading, then flush the stat caches.
+    await HistoryDBProvider.getLiveHistoryBox();
+    await HistoryDBProvider.getLiveCounterBox();
+    await HistoryDBProvider.getLiveAppOpensBox();
+    await HistoryDBProvider.reload(); // invalidates caches + prints [DIAG]
     if (!mounted) return;
     _loadData();
   }

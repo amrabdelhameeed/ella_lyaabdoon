@@ -30,9 +30,9 @@ environment:
 dependencies:
   adhan_dart: ^1.2.0
   animated_text_kit: ^4.3.0
-  audioplayers: ^6.5.1
+  # audioplayers: ^6.5.1
   bloc: ^9.2.0
-  cache_audio_player_plus: ^1.1.1+1
+  # cache_audio_player_plus: ^1.1.1+1
   cached_network_image: ^3.4.1
   clarity_flutter: ^1.9.0
   cloud_firestore: 6.1.2
