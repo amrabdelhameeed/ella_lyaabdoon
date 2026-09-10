@@ -30,11 +30,11 @@ class StreakService {
       'activeDaysList'; // JSON list of dates
   static const String _achievedMilestonesKey =
       'achievedMilestones'; // JSON list
-  static const String _lastCelebrationKey =
-      'lastCelebration'; // Prevent duplicate celebrations
 
   // Migration flag to track if statistics have been initialized
-  static const String _statisticsMigratedKey = 'statisticsMigrated_v1';
+  // v2: re-runs migration to fix bugs from v1 (milestones were pre-marked
+  // as achieved without ever being celebrated).
+  static const String _statisticsMigratedKey = 'statisticsMigrated_v2';
 
   // Pending celebration key (for when app opens before HomeScreen is ready)
   static const String _pendingCelebrationKey = 'pendingCelebration';
@@ -376,12 +376,24 @@ class StreakService {
         debugPrint('✅ Initialized active days list with $currentStreak days');
       }
 
-      // Initialize achieved milestones based on current streak
+      // Don't pre-mark milestones as achieved — they were never actually
+      // celebrated. Leave empty so uncelebrated milestones can still fire.
+      // (This replaces the old v1 behavior that marked all milestones <= the
+      // current streak as achieved, silently skipping future celebrations.)
+      // v1 already wrote the wrong pre-filled data for existing installs, so
+      // reset it during this v2 migration to let real celebrations catch up.
       final achievedStr = CacheHelper.getString(_achievedMilestonesKey);
-      if (achievedStr.isEmpty && currentStreak > 0) {
-        final achieved = milestones.where((m) => m <= currentStreak).toList();
-        CacheHelper.setString(_achievedMilestonesKey, jsonEncode(achieved));
-        debugPrint('✅ Initialized achieved milestones: $achieved');
+      if (currentStreak > 0) {
+        if (achievedStr.isNotEmpty) {
+          CacheHelper.remove(_achievedMilestonesKey);
+          debugPrint('✅ Cleared v1 pre-filled achieved milestones');
+        } else {
+          CacheHelper.setString(
+            _achievedMilestonesKey,
+            jsonEncode(const <int>[]),
+          );
+          debugPrint('✅ Initialized achieved milestones as empty (no pre-fill)');
+        }
       }
 
       // Mark migration as complete
@@ -753,7 +765,7 @@ class StreakService {
 
       final total = streaks.fold<int>(
         0,
-        (sum, streak) => sum + (streak as int),
+        (sum, streak) => sum + (streak as num).toInt(),
       );
       return total / streaks.length;
     } catch (e) {
@@ -811,32 +823,35 @@ class StreakService {
 
   /// Check if a milestone was just achieved and return celebration data
   static Map<String, dynamic>? checkMilestoneAchievement(int newStreak) {
-    if (!milestones.contains(newStreak)) return null;
-
-    final lastCelebration = CacheHelper.getString(_lastCelebrationKey);
-    final today = DateFormat('yyyy-MM-dd', "en").format(DateTime.now());
-    if (lastCelebration == today) return null;
+    // Find any milestone the user has passed or matched but NOT yet achieved.
+    // This catches jumps over a threshold (e.g. restoring days or batching),
+    // not only exact hits on milestone day.
+    final eligibleMilestones = milestones.where((m) => m <= newStreak).toList();
+    if (eligibleMilestones.isEmpty) return null;
 
     final achieved = getAchievedMilestones();
 
-    // Check if this milestone was already achieved
-    if (achieved.contains(newStreak)) {
-      debugPrint('⚠️ Milestone $newStreak already achieved, skipping');
-      return null;
-    }
+    // Only unachieved milestones are eligible for celebration.
+    final unachieved =
+        eligibleMilestones.where((m) => !achieved.contains(m)).toList();
+    if (unachieved.isEmpty) return null;
 
-    achieved.add(newStreak);
+    // Celebrate the highest unachieved milestone passed.
+    final milestoneToAchieve = unachieved.last;
+
+    achieved.add(milestoneToAchieve);
     CacheHelper.setString(_achievedMilestonesKey, jsonEncode(achieved));
-    CacheHelper.setString(_lastCelebrationKey, today);
 
     // ✅ Enhanced Firebase Analytics logging for milestone achievement
     if (kReleaseMode) {
-      final milestoneName = (milestoneNames[newStreak] ?? 'unknown').tr();
+      final milestoneName =
+          (milestoneNames[milestoneToAchieve] ?? 'unknown').tr();
+      final today = DateFormat('yyyy-MM-dd', "en").format(DateTime.now());
 
       _logEvent(
         'streak_milestone_achieved',
         parameters: {
-          'milestone_days': newStreak,
+          'milestone_days': milestoneToAchieve,
           'milestone_name': milestoneName,
           'current_streak': newStreak,
           'total_active_days': getTotalActiveDays(),
@@ -848,7 +863,7 @@ class StreakService {
 
       // Also log individual milestone events for better tracking
       _logEvent(
-        'milestone_${newStreak}_days',
+        'milestone_${milestoneToAchieve}_days',
         parameters: {
           'milestone_name': milestoneName,
           'achievement_date': today,
@@ -856,14 +871,16 @@ class StreakService {
         },
       );
 
-      debugPrint('📊 Firebase: Milestone $newStreak ($milestoneName) logged');
+      debugPrint(
+        '📊 Firebase: Milestone $milestoneToAchieve ($milestoneName) logged',
+      );
     }
 
-    debugPrint('🎉 Milestone achieved: $newStreak days!');
+    debugPrint('🎉 Milestone achieved: $milestoneToAchieve days!');
 
     final celebrationData = {
-      'milestone': newStreak,
-      'name': (milestoneNames[newStreak] ?? 'milestone').tr(),
+      'milestone': milestoneToAchieve,
+      'name': (milestoneNames[milestoneToAchieve] ?? 'milestone').tr(),
       'shouldCelebrate': true,
     };
 

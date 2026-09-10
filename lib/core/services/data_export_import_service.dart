@@ -147,7 +147,7 @@ class DataExportImportService {
     const boolKeys = {
       'showCaseKey',
       'isTermsAcceptedKey5',
-      'statisticsMigrated_v1',
+      'statisticsMigrated_v2',
       'settings_showcase_shown2',
     };
 
@@ -157,7 +157,7 @@ class DataExportImportService {
       'longestStreak',
       'totalActiveDays',
       'streakBreakCount',
-      'usedStreakSavesCount',
+      'usedStreakSavesCount_v2',
     };
 
     // All remaining string keys
@@ -167,9 +167,7 @@ class DataExportImportService {
       'allStreaks',
       'activeDaysList',
       'achievedMilestones',
-      'lastCelebration',
-      'pendingCelebration',
-      'usedStreakSavesMonth',
+      'usedStreakSavesMonth_v2',
       'startTimeKey',
       'counterTapHintKey3',
     };
@@ -435,8 +433,9 @@ class DataExportImportService {
     const boolKeys = {
       'showCaseKey',
       'isTermsAcceptedKey5',
-      'statisticsMigrated_v1',
+      'statisticsMigrated_v2',
       'settings_showcase_shown2',
+      'statisticsMigrated_v1', // legacy backups only — bridged below
     };
 
     const intKeys = {
@@ -444,8 +443,37 @@ class DataExportImportService {
       'longestStreak',
       'totalActiveDays',
       'streakBreakCount',
-      'usedStreakSavesCount',
+      'usedStreakSavesCount_v2',
     };
+
+    // Bridge legacy key names → the current _v2 names before writing.
+    // Old backups carry 'usedStreakSavesCount'/'usedStreakSavesMonth' and
+    // 'statisticsMigrated_v1'. StreakService only reads the _v2 keys, so
+    // without this the month's streak-save usage silently resets on import.
+    if (data['usedStreakSavesCount'] != null &&
+        data['usedStreakSavesCount_v2'] == null) {
+      data['usedStreakSavesCount_v2'] = data['usedStreakSavesCount'];
+    }
+    if (data['usedStreakSavesMonth'] != null &&
+        data['usedStreakSavesMonth_v2'] == null) {
+      data['usedStreakSavesMonth_v2'] = data['usedStreakSavesMonth'];
+    }
+    final legacyMigrated = data['statisticsMigrated_v1'];
+    if (legacyMigrated != null) {
+      final legacyValue = legacyMigrated is bool
+          ? legacyMigrated
+          : legacyMigrated.toString() == 'true' ||
+              legacyMigrated.toString() == '1';
+      // v1 true means the v1 migration already ran → v2 must also be true,
+      // otherwise StreakService reruns migration and clears milestones.
+      final v2Raw = data['statisticsMigrated_v2'];
+      final v2Value = v2Raw is bool
+          ? v2Raw
+          : (v2Raw?.toString() == 'true' || v2Raw?.toString() == '1');
+      if (legacyValue && !v2Value) {
+        data['statisticsMigrated_v2'] = true;
+      }
+    }
 
     for (final entry in data.entries) {
       final key = entry.key;

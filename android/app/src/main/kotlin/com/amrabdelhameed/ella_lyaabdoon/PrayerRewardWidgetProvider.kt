@@ -39,6 +39,7 @@ class PrayerRewardGlanceWidget : GlanceAppWidget() {
             val desc = prefs.getString("reward_description", null) ?: "اضغط للتحديث"
             val time = prefs.getString("update_time", null) ?: "..."
             val rewardId = prefs.getString("reward_id", null) ?: ""
+            val rewardLevel = prefs.getString("reward_level", null) ?: ""
 
             // Store current reward ID for zikr done action
             val appPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -48,7 +49,7 @@ class PrayerRewardGlanceWidget : GlanceAppWidget() {
             val counterVisible = prefs.getString("counter_visible", "false")?.toBoolean() ?: false
             val allDone = prefs.getString("all_done", "false")?.toBoolean() ?: false
 
-            CompactWidgetContent(period, title, desc, time, counterValue, counterVisible, allDone)
+            CompactWidgetContent(period, title, desc, time, counterValue, counterVisible, allDone, rewardLevel)
         }
     }
 }
@@ -69,7 +70,7 @@ private fun to12Hour(time: String): String {
 }
 
 @Composable
-private fun CompactWidgetContent(period: String, title: String, desc: String, time: String, counterValue: String = "0", counterVisible: Boolean = false, allDone: Boolean = false) {
+private fun CompactWidgetContent(period: String, title: String, desc: String, time: String, counterValue: String = "0", counterVisible: Boolean = false, allDone: Boolean = false, rewardLevel: String = "") {
     val primaryGreen = Color(0xFF2D5F3F)
     val accentGreen = Color(0xFF4A9B6A)
     val surfaceGreen = Color(0xFF1C4430)
@@ -128,6 +129,15 @@ private fun CompactWidgetContent(period: String, title: String, desc: String, ti
                         )
                     )
                     Spacer(modifier = GlanceModifier.width(8.dp))
+                    Text(
+                        text = "آخر تحديث",
+                        style = TextStyle(
+                            color = whiteAlpha30,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    )
+                    Spacer(modifier = GlanceModifier.width(4.dp))
                     Text(
                         text = to12Hour(time),
                         style = TextStyle(
@@ -198,24 +208,59 @@ private fun CompactWidgetContent(period: String, title: String, desc: String, ti
                                 verticalAlignment = Alignment.Top
                             ) {
 
-                                Text(
-                                    text = title,
-                                    style = TextStyle(
-                                        color = white,
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center
+                                Row(
+                                    modifier = GlanceModifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalAlignment = Alignment.Start
+                                ) {
+                                    if (rewardLevel.isNotEmpty()) {
+                                        val isHard = rewardLevel == "صعب"
+                                        Box(
+                                            modifier = GlanceModifier
+                                                .background(
+                                                    ColorProvider(if (isHard) Color(0xFFFF9800) else Color(0xFF2196F3))
+                                                )
+                                                .cornerRadius(8.dp)
+                                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = rewardLevel,
+                                                style = TextStyle(
+                                                    color = ColorProvider(Color.White),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            )
+                                        }
+                                        Spacer(modifier = GlanceModifier.width(8.dp))
+                                    }
+                                    Text(
+                                        text = title,
+                                        modifier = GlanceModifier.defaultWeight(),
+                                        style = TextStyle(
+                                            color = white,
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = if (rewardLevel.isNotEmpty()) TextAlign.Right else TextAlign.Center
+                                        )
                                     )
-                                )
+                                }
 
                                 Spacer(modifier = GlanceModifier.height(6.dp))
 
-                                Spacer(
+                                Box(
                                     modifier = GlanceModifier
-                                        .width(60.dp)
-                                        .height(1.5.dp)
-                                        .background(whiteAlpha30)
-                                )
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                ) {
+                                    Spacer(
+                                        modifier = GlanceModifier
+                                            .fillMaxWidth()
+                                            .height(1.5.dp)
+                                            .background(whiteAlpha30)
+                                    )
+                                }
 
                                 Spacer(modifier = GlanceModifier.height(6.dp))
 
@@ -271,16 +316,18 @@ private fun CompactWidgetContent(period: String, title: String, desc: String, ti
 
                         Spacer(modifier = GlanceModifier.width(8.dp))
 
-                        Box(
+                        Row(
                             modifier = GlanceModifier
-                                .size(30.dp)
+                                .height(34.dp)
+                                .defaultWeight()
                                 .background(accentGreen)
-                                .cornerRadius(15.dp)
+                                .cornerRadius(17.dp)
                                 .clickable(actionRunCallback<IncrementCounterCallback>())
-                                .padding(6.dp),
-                            contentAlignment = Alignment.Center
+                                .padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("+", style = TextStyle(color = white, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                            Text("+١", style = TextStyle(color = white, fontSize = 15.sp, fontWeight = FontWeight.Bold))
                         }
                     }
 

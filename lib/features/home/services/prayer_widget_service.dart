@@ -1,4 +1,5 @@
 import 'package:ella_lyaabdoon/features/home/data/app_lists.dart';
+import 'package:ella_lyaabdoon/core/models/timeline_reward.dart';
 import 'package:ella_lyaabdoon/core/models/azan_day_period.dart';
 import 'package:ella_lyaabdoon/features/location/services/location_storage.dart';
 import 'package:ella_lyaabdoon/core/utils/azan_helper.dart';
@@ -60,8 +61,14 @@ class PrayerWidgetService {
           'reward_id',
           randomReward.id,
         );
+
+        await HomeWidget.saveWidgetData<String>(
+          'reward_level',
+          randomReward.zikrLevel == ZikrLevel.hard ? 'صعب' : 'سهل',
+        );
       } else {
         await HomeWidget.saveWidgetData<String>('reward_id', '');
+        await HomeWidget.saveWidgetData<String>('reward_level', '');
       }
 
       // Counter data
