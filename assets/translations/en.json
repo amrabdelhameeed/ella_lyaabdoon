@@ -356,5 +356,19 @@
   "thursday_fasting_reminder": "Thursday Fasting",
   "thursday_fasting_reminder_desc": "Reminder every Wednesday at 9 PM",
   "new_update": "New Update",
-  "new_update_desc": "We have added many new features for you"
+  "new_update_desc": "We have added many new features for you",
+  "update_available": "Update Available",
+  "update_available_desc": "A new version of the app is ready. Would you like to update now?",
+  "update_downloading": "Downloading update...",
+  "update_downloaded": "Update downloaded successfully!",
+  "update_restart_required": "Restart Required",
+  "update_restart_desc": "The update has been downloaded. Please restart the app to apply changes.",
+  "update_now": "Update Now",
+  "update_later": "Later",
+  "update_restart": "Restart",
+  "update_error": "Update failed. Please try again later.",
+  "update_checking": "Checking for updates...",
+  "update_progress": "Download progress: {percent}%",
+  "current_patch": "Current patch: {patch}",
+  "no_update": "App is up to date"
 }

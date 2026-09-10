@@ -12,6 +12,8 @@ import 'package:ella_lyaabdoon/features/history/logic/history_cubit.dart';
 import 'package:ella_lyaabdoon/features/home/logic/home_cubit.dart';
 import 'package:ella_lyaabdoon/features/home/logic/home_state.dart';
 import 'package:ella_lyaabdoon/features/home/logic/translation_cubit.dart';
+import 'package:ella_lyaabdoon/features/home/logic/update/update_cubit.dart';
+import 'package:ella_lyaabdoon/features/home/presentation/widgets/update_banner.dart';
 import 'package:ella_lyaabdoon/core/notifications/notification_helper.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
@@ -93,6 +95,9 @@ class _ReelsViewContentState extends State<_ReelsViewContent>
   // ── Screenshot ───────────────────────────────────────────────────────
   final ScreenshotController _screenshotController = ScreenshotController();
 
+  // ── Code push ────────────────────────────────────────────────────────
+  final UpdateCubit _updateCubit = UpdateCubit();
+
   // ─────────────────────────────────────────────────────────────────────
   // Lifecycle
   // ─────────────────────────────────────────────────────────────────────
@@ -111,12 +116,19 @@ class _ReelsViewContentState extends State<_ReelsViewContent>
     )..addListener(() => setState(() {}));
 
     _maybeShowDoubleTapHint();
+
+    // Auto check for Shorebird code-push updates.
+    // Network call runs async — don't gate startup on it.
+    _updateCubit.checkForUpdate().then((_) {
+      debugPrint('✅ Code push update check completed');
+    });
   }
 
   @override
   void dispose() {
     _pageController.dispose();
     _pulseController.dispose();
+    _updateCubit.close();
     super.dispose();
   }
 
@@ -291,25 +303,36 @@ class _ReelsViewContentState extends State<_ReelsViewContent>
   Widget build(BuildContext context) {
     final isArabic = AppServicesDBprovider.currentLocale() == 'ar';
 
-    return Scaffold(
-      appBar: _buildAppBar(),
-      body: BlocConsumer<HomeCubit, HomeState>(
-        listenWhen: (prev, curr) =>
-            prev.currentPeriod != curr.currentPeriod ||
-            prev.status != curr.status,
-        listener: (context, state) {
-          if (state.status != HomeStatus.loaded) return;
-          _buildRewardsList();
-        },
-        builder: (context, state) {
-          if (state.status == HomeStatus.loading || _allRewards.isEmpty) {
-            return _buildLoadingState();
-          }
-          if (state.status == HomeStatus.error) {
-            return _buildErrorState(state.errorMessage);
-          }
-          return _buildBody(state, isArabic);
-        },
+    return BlocProvider<UpdateCubit>.value(
+      value: _updateCubit,
+      child: Scaffold(
+        appBar: _buildAppBar(),
+        body: Column(
+          children: [
+            const UpdateBanner(), // shown only when an update is available
+            Expanded(
+              child: BlocConsumer<HomeCubit, HomeState>(
+                listenWhen: (prev, curr) =>
+                    prev.currentPeriod != curr.currentPeriod ||
+                    prev.status != curr.status,
+                listener: (context, state) {
+                  if (state.status != HomeStatus.loaded) return;
+                  _buildRewardsList();
+                },
+                builder: (context, state) {
+                  if (state.status == HomeStatus.loading ||
+                      _allRewards.isEmpty) {
+                    return _buildLoadingState();
+                  }
+                  if (state.status == HomeStatus.error) {
+                    return _buildErrorState(state.errorMessage);
+                  }
+                  return _buildBody(state, isArabic);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

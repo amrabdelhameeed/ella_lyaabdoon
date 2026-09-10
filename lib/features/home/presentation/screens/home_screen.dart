@@ -18,6 +18,8 @@ import 'package:ella_lyaabdoon/features/home/logic/home_cubit.dart';
 import 'package:ella_lyaabdoon/features/home/logic/home_state.dart';
 import 'package:ella_lyaabdoon/features/home/logic/quran_audio_cubit.dart';
 import 'package:ella_lyaabdoon/features/home/logic/translation_cubit.dart';
+import 'package:ella_lyaabdoon/features/home/logic/update/update_cubit.dart';
+import 'package:ella_lyaabdoon/features/home/presentation/widgets/update_banner.dart';
 import 'package:ella_lyaabdoon/features/streak/services/streak_service.dart';
 import 'package:ella_lyaabdoon/features/location/logic/location_state.dart';
 import 'package:ella_lyaabdoon/features/home/presentation/widgets/timeline_header.dart';
@@ -58,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   // Cubits / Logic
   late final HistoryCubit _historyCubit;
+  final UpdateCubit _updateCubit = UpdateCubit();
 
   // Keys
   final Map<AzanDayPeriod, GlobalKey> _periodKeys = {};
@@ -161,6 +164,12 @@ class _HomeScreenState extends State<HomeScreen>
     _initializeHomeWidget();
     _shuffleRewardsOnce();
 
+    // Auto check for Shorebird code-push updates.
+    // Network call runs async — don't gate startup on it.
+    _updateCubit.checkForUpdate().then((_) {
+      debugPrint('✅ Code push update check completed');
+    });
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Initialize streak confetti controller with context
       _streakConfettiController.initialize(context);
@@ -171,6 +180,9 @@ class _HomeScreenState extends State<HomeScreen>
     _milestoneSubscription = StreakService.milestoneStream.listen((data) {
       if (mounted) {
         debugPrint('🎉 HomeScreen: Received milestone event!');
+        // Consume the cached copy so the next launch's fallback check
+        // doesn't re-celebrate the same milestone.
+        StreakService.getPendingCelebration();
         _streakConfettiController.celebrateMilestone(data);
       }
     });
@@ -183,6 +195,31 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _checkAndCelebrateMilestone() {
+    // First: check for any uncelebrated milestone at the current streak.
+    // Catches milestones lost because the old exact-match logic skipped
+    // passed thresholds, and leftover data from the v1 migration that
+    // pre-marked milestones as achieved without ever celebrating them.
+    final currentStreak = StreakService.getStreakCount();
+    final achieved = StreakService.getAchievedMilestones();
+    final uncelebrated = StreakService.milestones
+        .where((m) => m <= currentStreak && !achieved.contains(m))
+        .toList();
+
+    if (uncelebrated.isNotEmpty) {
+      debugPrint(
+        '🎉 HomeScreen: ${uncelebrated.length} uncelebrated milestone(s) '
+        '— celebrating highest',
+      );
+      // checkMilestoneAchievement emits to milestoneStream, which our active
+      // listener handles (dialog + confetti). Consume the pending copy it
+      // stores so the next launch doesn't re-celebrate the same milestone.
+      StreakService.checkMilestoneAchievement(currentStreak);
+      StreakService.getPendingCelebration();
+      return;
+    }
+
+    // Fallback: a celebration fired during app startup before HomeScreen
+    // subscribed to the stream. Recover it from cache.
     final milestoneData = StreakService.getPendingCelebration();
 
     if (milestoneData != null && mounted) {
@@ -422,6 +459,7 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _historyCubit.close();
+    _updateCubit.close();
     _streakConfettiController.dispose();
     _milestoneSubscription?.cancel();
     _scrollController.dispose();
@@ -437,6 +475,7 @@ class _HomeScreenState extends State<HomeScreen>
         BlocProvider(create: (_) => TranslationCubit()),
         BlocProvider(create: (_) => LocationCubit()),
         BlocProvider(create: (context) => HomeCubit()..initialize()),
+        BlocProvider<UpdateCubit>.value(value: _updateCubit),
       ],
       child: BlocListener<LocationCubit, LocationState>(
         listener: (context, state) {
@@ -477,27 +516,34 @@ class _HomeScreenState extends State<HomeScreen>
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(showcaseContext),
-      body: Stack(
+      body: Column(
         children: [
-          _buildBody(showcaseContext),
-          _streakConfettiController
-              .getConfettiWidget(), // existing streak confetti
-          // Zikr confetti — centered, short burst
-          Align(
-            alignment: Alignment.topCenter,
-            child: ConfettiWidget(
-              confettiController: _zikrConfettiController,
-              blastDirectionality: BlastDirectionality.explosive,
-              numberOfParticles: 18,
-              maxBlastForce: 30,
-              minBlastForce: 10,
-              emissionFrequency: 0.05,
-              gravity: 0.3,
-              colors: const [
-                Colors.amber,
-                Colors.green,
-                Colors.teal,
-                Colors.orange,
+          const UpdateBanner(), // shown only when an update is available
+          Expanded(
+            child: Stack(
+              children: [
+                _buildBody(showcaseContext),
+                _streakConfettiController
+                    .getConfettiWidget(), // existing streak confetti
+                // Zikr confetti — centered, short burst
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: ConfettiWidget(
+                    confettiController: _zikrConfettiController,
+                    blastDirectionality: BlastDirectionality.explosive,
+                    numberOfParticles: 18,
+                    maxBlastForce: 30,
+                    minBlastForce: 10,
+                    emissionFrequency: 0.05,
+                    gravity: 0.3,
+                    colors: const [
+                      Colors.amber,
+                      Colors.green,
+                      Colors.teal,
+                      Colors.orange,
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -828,16 +874,16 @@ class _HomeScreenState extends State<HomeScreen>
       isLeftAligned: isLeftAligned,
       isLast: isLast,
       pulseAnimation: _pulseAnimation,
-                    onChecked: () {
-                      _checkZikrMilestone();
-                      PrayerWidgetService.updateWidget();
-                      final shuffledRewards = _shuffledRewards[period] ?? [];
-                      final totalCount = shuffledRewards.length;
-                      final doneCount = shuffledRewards
-                          .where((r) => HistoryDBProvider.isCheckedToday(r.id))
-                          .length;
-                      _checkPeriodMilestone(period, doneCount, totalCount);
-                    },
+      onChecked: () {
+        _checkZikrMilestone();
+        PrayerWidgetService.updateWidget();
+        final shuffledRewards = _shuffledRewards[period] ?? [];
+        final totalCount = shuffledRewards.length;
+        final doneCount = shuffledRewards
+            .where((r) => HistoryDBProvider.isCheckedToday(r.id))
+            .length;
+        _checkPeriodMilestone(period, doneCount, totalCount);
+      },
     );
   }
 

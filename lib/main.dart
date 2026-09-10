@@ -251,7 +251,7 @@ void main() async {
       runApp(
         ClarityWidget(
           app: DevicePreview(
-            enabled: !kReleaseMode,
+            enabled: false,
             builder: (context) => const MyApp(),
           ),
           clarityConfig: _clarityConfig!,

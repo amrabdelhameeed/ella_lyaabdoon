@@ -356,5 +356,19 @@
   "thursday_fasting_reminder": "صيام يوم الخميس",
   "thursday_fasting_reminder_desc": "تذكير كل أربعاء الساعة 9 مساءً",
   "new_update": "تحديث جديد",
-  "new_update_desc": "اطّلع على أحدث المزايا في تطبيق القرآن."
+  "new_update_desc": "أضفنا العديد من الميزات الجديدة لك",
+  "update_available": "تحديث متاح",
+  "update_available_desc": "نسخة جديدة من التطبيق جاهزة. هل تريد التحديث الآن؟",
+  "update_downloading": "جاري تحميل التحديث...",
+  "update_downloaded": "تم تحميل التحديث بنجاح!",
+  "update_restart_required": "إعادة تشغيل مطلوبة",
+  "update_restart_desc": "تم تحميل التحديث. يرجى إعادة تشغيل التطبيق لتطبيق التغييرات.",
+  "update_now": "تحديث الآن",
+  "update_later": "لاحقاً",
+  "update_restart": "إعادة التشغيل",
+  "update_error": "فشل التحديث. يرجى المحاولة لاحقاً.",
+  "update_checking": "جاري التحقق من التحديثات...",
+  "update_progress": "تقدم التحميل: {percent}%",
+  "current_patch": "اللاصقة الحالية: {patch}",
+  "no_update": "التطبيق محدث"
 }
